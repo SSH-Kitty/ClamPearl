@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs>
+<linearGradient id="cpbg" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#131c2b"/>
+<stop offset="1" stop-color="#0a0e15"/>
+</linearGradient>
+<linearGradient id="cpshell" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#2a3b54"/>
+<stop offset="1" stop-color="#121b29"/>
+</linearGradient>
+<linearGradient id="cpedge" x1="0" y1="0" x2="1" y2="1">
+<stop offset="0" stop-color="#22d3ee"/>
+<stop offset="1" stop-color="#3b82f6"/>
+</linearGradient>
+<radialGradient id="cppearl" cx="38%" cy="34%" r="72%">
+<stop offset="0" stop-color="#fff"/>
+<stop offset=".42" stop-color="#a5f3fc"/>
+<stop offset="1" stop-color="#0e7490"/>
+</radialGradient>
+<radialGradient id="cpglow">
+<stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/>
+<stop offset="1" stop-color="#22d3ee" stop-opacity="0"/>
+</radialGradient>
+</defs>
+<rect width="512" height="512" rx="112" fill="url(#cpbg)"/>
+<path d="M164.3 185.8 A112 112 0 0 1 347.7 185.8" fill="none" stroke="url(#cpedge)" stroke-width="20" stroke-linecap="round"/>
+<path d="M120 154.8 A166 166 0 0 1 392 154.8" fill="none" stroke="url(#cpedge)" stroke-width="16" stroke-linecap="round" opacity="0.5"/>
+<path d="M110 300 C130 446 382 446 402 300 C344 362 168 362 110 300 Z" fill="url(#cpshell)" stroke="url(#cpedge)" stroke-width="12" stroke-linejoin="round"/>
+<circle cx="256" cy="250" r="130.20000000000002" fill="url(#cpglow)"/>
+<circle cx="256" cy="250" r="62" fill="url(#cppearl)" />
+<ellipse cx="236.16" cy="227.68" rx="13.64" ry="8.680000000000001" fill="#fff" opacity=".9" transform="rotate(-35 236.16 227.68)"/>
+</svg>

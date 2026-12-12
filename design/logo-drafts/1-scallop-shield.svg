@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+      <linearGradient id="lbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131c2b"/><stop offset="1" stop-color="#0a0e15"/></linearGradient>
+      <linearGradient id="lshell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3b54"/><stop offset="1" stop-color="#121b29"/></linearGradient>
+      <linearGradient id="ledge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+      <radialGradient id="lpearl" cx="38%" cy="34%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#a5f3fc"/><stop offset="1" stop-color="#0e7490"/></radialGradient>
+      <radialGradient id="lglow"><stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    </defs><rect width="512" height="512" rx="112" fill="url(#lbg)"/>
+          <path d="M96 196 Q124 136 160 160 Q190 110 224 146 Q256 96 288 146 Q322 110 352 160 Q388 136 416 196 C416 300 340 392 256 436 C172 392 96 300 96 196 Z" fill="url(#lshell)" stroke="url(#ledge)" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M256 436 L160 160 M256 436 L224 146 M256 436 L288 146 M256 436 L352 160" stroke="#22d3ee" stroke-opacity="0.35" stroke-width="8" stroke-linecap="round" fill="none"/>
+          <circle cx="256" cy="262" r="109.2" fill="url(#lglow)"/><circle cx="256" cy="262" r="52" fill="url(#lpearl)" /><ellipse cx="239.36" cy="243.28" rx="11.44" ry="7.280000000000001" fill="#fff" opacity=".9" transform="rotate(-35 239.36 243.28)"/></svg>

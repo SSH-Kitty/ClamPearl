@@ -1,0 +1,149 @@
+# Builds installers for Linux, Windows and macOS when a version tag (v0.1.0, v0.2.0, ...) is pushed, and attaches them
+# to a draft GitHub Release for that tag; publish the draft to make it public. Run it by hand (Actions → Release → Run
+# workflow) to only build, with the installers left as the run's artifacts. Needs one secret, TAURI_SIGNING_PRIVATE_KEY:
+# the private half of the updater key whose public half is in src-tauri/tauri.conf.json, so the in-app updater trusts
+# the builds. The repo is public, so unlike ClamPearl there's no second repo to copy the release to.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ubuntu-22.04
+            args: ""
+          # 64-bit ARM Linux: Raspberry Pi 4/5, Asahi Macs, ARM laptops
+          - platform: ubuntu-22.04-arm
+            args: ""
+          - platform: windows-latest
+            args: ""
+          - platform: macos-latest
+            args: --target universal-apple-darwin
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Install Linux build libraries
+        if: startsWith(matrix.platform, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ startsWith(matrix.platform, 'macos') && 'aarch64-apple-darwin,x86_64-apple-darwin' || '' }}
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            ./src-tauri -> target
+            ./setup-tauri -> target
+
+      - run: npm ci
+
+      # tauri-action builds the app from src-tauri but looks up its installers through the first tauri.conf.json it finds,
+      # which can be ClamPearl Setup's ("No artifacts were found"); hidden until the Setup step below puts it back
+      - name: Hide ClamPearl Setup's config from tauri-action
+        shell: bash
+        run: mv setup-tauri/tauri.conf.json setup-tauri/tauri.conf.json.off
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # signs the update bundles so the in-app updater trusts them (public key is in tauri.conf.json)
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ""
+        with:
+          # manual runs only build (no release); grab the installers from the run's artifacts
+          tagName: ${{ github.event_name == 'push' && github.ref_name || '' }}
+          releaseName: "ClamPearl ${{ github.ref_name }}"
+          releaseBody: |
+            Download the installer for your computer:
+            - **Easiest**: `Install-ClamPearl` for your system (`.exe` for Windows, `.dmg` for macOS, `.AppImage` for Linux). It installs, updates and removes ClamPearl.
+            - **Windows**: the `-setup.exe` file, or the `-portable.zip` to run without installing (unzip anywhere, open `ClamPearl.exe`). Windows may warn that the app is unrecognised: click "More info", then "Run anyway".
+            - **macOS**: the `.dmg` file (works on Intel and Apple Silicon). The first time, right-click the app and choose "Open".
+            - **Linux**: the `.AppImage` (any distribution), `.deb` (Ubuntu, Debian, Mint) or `.rpm` (Fedora, openSUSE), as `amd64`/`x86_64` for most PCs or `arm64`/`aarch64` for ARM. If the AppImage won't start on a fresh Ubuntu or Fedora, install `libfuse2` or use the `.deb`/`.rpm`.
+
+            ClamPearl needs ClamAV installed (clamav.net/downloads, or your package manager); it shows how on first launch if it isn't.
+          releaseDraft: true
+          prerelease: false
+          # updater bundles only in CI, so local builds don't need the signing key
+          args: ${{ matrix.args }} --config '{"bundle":{"createUpdaterArtifacts":true}}'
+          includeUpdaterJson: true
+
+      # ClamPearl Setup (setup-tauri/): the friendly installer, with the installer built above baked inside it.
+      # Windows carries the NSIS setup and runs it silently, macOS the updater's .app.tar.gz, Linux the AppImage.
+      - name: Build ClamPearl Setup
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+          # Code signing, once there are certificates: macOS reads APPLE_CERTIFICATE, APPLE_CERTIFICATE_PASSWORD,
+          # APPLE_SIGNING_IDENTITY, APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID from here (add them to tauri-action above too);
+          # Windows needs bundle.windows.certificateThumbprint / signCommand in both tauri.conf.json files, or a signtool
+          # step on the Setup .exe below.
+        run: |
+          v=$(node -p "require('./package.json').version")
+          mv setup-tauri/tauri.conf.json.off setup-tauri/tauri.conf.json
+          cd setup-tauri
+          case "$RUNNER_OS" in
+            Windows)
+              export CP_PAYLOAD="$(ls ../src-tauri/target/release/bundle/nsis/*-setup.exe)"
+              npx tauri build --no-bundle
+              out="Install-ClamPearl_${v}_x64.exe"; cp target/release/clampearl-setup.exe "../$out" ;;
+            macOS)
+              export CP_PAYLOAD="$(ls ../src-tauri/target/universal-apple-darwin/release/bundle/macos/*.app.tar.gz)"
+              npx tauri build --target universal-apple-darwin --bundles dmg
+              out="Install-ClamPearl_${v}_universal.dmg"; cp target/universal-apple-darwin/release/bundle/dmg/*.dmg "../$out" ;;
+            Linux)
+              export CP_PAYLOAD="$(ls ../src-tauri/target/release/bundle/appimage/*.AppImage)"
+              npx tauri build --bundles appimage
+              arch=$([ "$RUNNER_ARCH" = ARM64 ] && echo aarch64 || echo amd64)
+              out="Install-ClamPearl_${v}_${arch}.AppImage"; cp target/release/bundle/appimage/*.AppImage "../$out" ;;
+          esac
+          cd ..
+          if [ "$EVENT" = push ]; then gh release upload "$TAG" "$out" --clobber; fi
+
+      # portable Windows build: the bare exe has the frontend baked in and only needs WebView2 (built into Windows 10/11)
+      - name: Package Windows portable zip
+        if: startsWith(matrix.platform, 'windows')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          # passed as env, not pasted into the script, so a tag name can't inject PowerShell
+          EVENT: ${{ github.event_name }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          New-Item -ItemType Directory portable | Out-Null
+          Copy-Item src-tauri/target/release/clampearl.exe "portable/ClamPearl.exe"
+          Copy-Item LICENSE, THIRD_PARTY_NOTICES.txt portable/
+          Compress-Archive portable/* "ClamPearl_${v}_x64-portable.zip"
+          if ($env:EVENT -eq "push") { gh release upload $env:TAG "ClamPearl_${v}_x64-portable.zip" --clobber }
+
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v7
+        with:
+          name: installers-${{ runner.os }}-${{ runner.arch }}
+          path: |
+            src-tauri/target/**/release/bundle/nsis/*.exe
+            src-tauri/target/**/release/bundle/dmg/*.dmg
+            src-tauri/target/**/release/bundle/deb/*.deb
+            src-tauri/target/**/release/bundle/rpm/*.rpm
+            src-tauri/target/**/release/bundle/appimage/*.AppImage
+            *-portable.zip
+            Install-ClamPearl_*

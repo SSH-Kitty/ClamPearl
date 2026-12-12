@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><defs>
+      <linearGradient id="tbg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#131c2b"/><stop offset="1" stop-color="#0a0e15"/></linearGradient>
+      <linearGradient id="tshell" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a3b54"/><stop offset="1" stop-color="#121b29"/></linearGradient>
+      <linearGradient id="tedge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#22d3ee"/><stop offset="1" stop-color="#3b82f6"/></linearGradient>
+      <radialGradient id="tpearl" cx="38%" cy="34%" r="72%"><stop offset="0" stop-color="#fff"/><stop offset=".42" stop-color="#a5f3fc"/><stop offset="1" stop-color="#0e7490"/></radialGradient>
+      <radialGradient id="tglow"><stop offset="0" stop-color="#22d3ee" stop-opacity=".55"/><stop offset="1" stop-color="#22d3ee" stop-opacity="0"/></radialGradient>
+    </defs><mask id="tcut" maskUnits="userSpaceOnUse" x="0" y="0" width="512" height="512"><rect width="512" height="512" fill="#fff"/><circle cx="256" cy="262" r="66" fill="#000" /></mask>
+        <g mask="url(#tcut)">
+          <path d="M96 196 Q124 136 160 160 Q190 110 224 146 Q256 96 288 146 Q322 110 352 160 Q388 136 416 196 C416 300 340 392 256 436 C172 392 96 300 96 196 Z" fill="#fff" stroke="#fff" stroke-width="12" stroke-linejoin="round"/>
+          <path d="M256 436 L160 160 M256 436 L224 146 M256 436 L288 146 M256 436 L352 160" stroke="#fff" stroke-opacity="0" stroke-width="8" stroke-linecap="round" fill="none"/>
+          </g><circle cx="256" cy="262" r="52" fill="#fff" /></svg>

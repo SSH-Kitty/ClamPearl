@@ -1,0 +1,64 @@
+# Quick check on every push to main: types, a production build, parser tests, Rust lints and tests on Linux (with real
+# ClamAV for the EICAR test) plus known-vulnerability audits, and a compile check on Windows and macOS.
+name: Check
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  check:
+    strategy:
+      fail-fast: false
+      matrix:
+        platform: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.platform }}
+    steps:
+      - uses: actions/checkout@v7
+      - if: startsWith(matrix.platform, 'ubuntu')
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libwebkit2gtk-4.1-dev libappindicator3-dev librsvg2-dev patchelf clamav
+          sudo systemctl stop clamav-freshclam || true
+          sudo freshclam || true
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            ./src-tauri -> target
+            ./setup-tauri -> target
+      - run: npm ci
+      - if: startsWith(matrix.platform, 'ubuntu')
+        run: |
+          npx tsc --noEmit
+          npm run build
+          node tests/parse.test.ts
+          npm audit --omit=dev
+          cargo clippy --all-targets --manifest-path src-tauri/Cargo.toml -- -D warnings
+          cargo test --manifest-path src-tauri/Cargo.toml
+      - if: ${{ !startsWith(matrix.platform, 'ubuntu') }}
+        run: |
+          mkdir -p dist
+          cargo clippy --manifest-path src-tauri/Cargo.toml -- -D warnings
+      # ClamPearl Setup: each OS has its own install code, so it's linted on each; Linux's is also run in a test
+      - run: cargo clippy --all-targets --manifest-path setup-tauri/Cargo.toml -- -D warnings
+      - if: startsWith(matrix.platform, 'ubuntu')
+        run: cargo test --manifest-path setup-tauri/Cargo.toml
+      # known vulnerabilities in the Rust crates both apps ship
+      - if: startsWith(matrix.platform, 'ubuntu')
+        uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: src-tauri
+      - if: startsWith(matrix.platform, 'ubuntu')
+        uses: rustsec/audit-check@v2.0.0
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          working-directory: setup-tauri

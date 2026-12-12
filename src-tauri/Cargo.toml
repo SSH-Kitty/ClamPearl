@@ -1,0 +1,39 @@
+[package]
+name = "clampearl"
+version = "1.0.0"
+description = "A modern desktop front end for the ClamAV antivirus engine"
+license = "GPL-2.0-or-later"
+authors = ["SSH-Kitty"]
+edition = "2024"
+
+[lib]
+# the _lib suffix keeps the lib name distinct from the bin name (https://github.com/rust-lang/cargo/issues/8519)
+name = "clampearl_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-notification = "2"
+tauri-plugin-process = "2"
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+flate2 = "1" # already in the tree via the updater; compresses each scan's file list
+tauri-plugin-autostart = "2"
+
+[profile.release]
+codegen-units = 1
+lto = true
+opt-level = 3
+panic = "abort"
+strip = true
+
+[target.'cfg(target_os = "linux")'.dependencies]
+webkit2gtk = "3" # already pulled in by Tauri; used to turn on smooth scrolling

@@ -1,0 +1,68 @@
+<title>ClamPearl Logo Drafts</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+  /* Layout: one row per draft, the big icon on the left, its sizes / moods / tray on the right. Dark-first like the app. */
+  :root {
+    --bg: #0b0f16; --panel: #121925; --line: #223047; --fg: #e6edf3; --muted: #8b98aa; --accent: #22d3ee;
+    --tray-dark: #1c1f26; --tray-light: #eceef2;
+    --display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+    --body: "Inter", ui-sans-serif, system-ui, sans-serif;
+    --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+    color-scheme: dark;
+  }
+  @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg: #eef2f7; --panel: #ffffff; --line: #d7dfea; --fg: #0f172a; --muted: #526070; --accent: #0891b2; color-scheme: light } }
+  :root[data-theme="light"] { --bg: #eef2f7; --panel: #ffffff; --line: #d7dfea; --fg: #0f172a; --muted: #526070; --accent: #0891b2; color-scheme: light }
+  body { background: var(--bg); color: var(--fg); font: 15px/1.55 var(--body); padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); padding-block: 40px 64px; }
+  .wrap { max-width: 1080px; margin: 0 auto; display: grid; gap: 20px; }
+  header h1 { font: 600 34px/1.1 var(--display); margin: 0 0 6px; letter-spacing: -.01em; text-wrap: balance; }
+  header p { margin: 0; color: var(--muted); max-width: 66ch; }
+  .draft { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 28px; padding: 24px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; }
+  .hero svg { width: 100%; height: auto; display: block; filter: drop-shadow(0 14px 30px rgba(0,0,0,.35)); }
+  .info { min-width: 0; display: grid; gap: 16px; align-content: start; }
+  .info h2 { margin: 0; font: 600 22px var(--display); display: flex; align-items: baseline; gap: 10px; }
+  .info h2 span { font: 500 12px var(--mono); color: var(--accent); }
+  .info p { margin: 0; color: var(--muted); }
+  .label { font: 600 11px var(--body); text-transform: uppercase; letter-spacing: .1em; color: var(--muted); margin-bottom: 8px; }
+  .row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+  .row figure { margin: 0; display: grid; justify-items: center; gap: 6px; }
+  .row figcaption { font: 500 11px var(--mono); color: var(--muted); }
+  .row svg { display: block; }
+  .tray { display: inline-flex; align-items: center; gap: 14px; height: 32px; padding: 0 14px; border-radius: 8px; font: 500 12px var(--body); }
+  .tray.dark { background: var(--tray-dark); color: #cfd6e0; }
+  .tray.light { background: var(--tray-light); color: #333; }
+  .tray.light svg { filter: invert(1); }
+  .tray svg { width: 20px; height: 20px; }
+  @media (max-width: 640px) { .draft { grid-template-columns: 1fr; } .hero { max-width: 200px; } }
+</style>
+
+<div class="wrap">
+  <header>
+    <h1>ClamPearl logo drafts</h1>
+    <p>Five directions for the new app icon and mascot. Each one is shown large, at real icon sizes (128 down to 16 px), in the four colours the app glows in (ready, scanning, threat, all clear), and as the one-colour tray icon on a dark and a light panel. Pick one by its number; elements can be mixed too.</p>
+  </header>
+  <div id="drafts" class="wrap"></div>
+</div>
+
+<script src="drafts.js"></script>
+<script>
+  const { MOODS, DRAFTS, logo } = window.CP_LOGOS;
+  const MOOD_NAMES = { idle: "Ready", scanning: "Scanning", threat: "Threat", safe: "All clear" };
+  let n = 0;
+  const icon = (d, p, size, mono) => logo(d, p, `u${n++}`, mono).replace("<svg ", `<svg width="${size}" height="${size}" `);
+  document.getElementById("drafts").innerHTML = DRAFTS.map((d, i) => `
+    <section class="draft" aria-labelledby="h${i}">
+      <div class="hero">${icon(d, MOODS.idle, 220)}</div>
+      <div class="info">
+        <h2 id="h${i}">${d.name}<span>Draft ${i + 1}</span></h2>
+        <p>${d.blurb}</p>
+        <div><div class="label">Sizes</div><div class="row">${[128, 64, 32, 16].map(s => `<figure>${icon(d, MOODS.idle, s)}<figcaption>${s}px</figcaption></figure>`).join("")}</div></div>
+        <div><div class="label">App moods</div><div class="row">${Object.entries(MOODS).map(([k, p]) => `<figure>${icon(d, p, 72)}<figcaption>${MOOD_NAMES[k]}</figcaption></figure>`).join("")}</div></div>
+        <div><div class="label">Tray icon</div><div class="row">
+          <span class="tray dark">${icon(d, MOODS.idle, 20, true)}12:04</span>
+          <span class="tray light">${icon(d, MOODS.idle, 20, true)}12:04</span>
+        </div></div>
+      </div>
+    </section>`).join("");
+</script>
