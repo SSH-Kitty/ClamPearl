@@ -80,6 +80,8 @@ pub fn install_launcher() -> Res<()> {
     // a .deb/.rpm's own ClamPearl.desktop already matches (Plasma compares the name ignoring case); a second entry
     // would show twice in the app menu. ponytail: only the usual system folders are checked
     let mine = data.join("applications/clampearl.desktop");
+    // a dev build only works with `tauri dev`'s page server running: never point the app menu at it
+    if cfg!(debug_assertions) { return Ok(()) }
     if ["/usr/share/applications", "/usr/local/share/applications"].iter()
         .any(|d| Path::new(d).join("ClamPearl.desktop").exists() || Path::new(d).join("clampearl.desktop").exists()) {
         let _ = std::fs::remove_file(&mine);
@@ -174,5 +176,24 @@ mod tests {
     fn quotes_paths_for_menus_and_shells() {
         assert_eq!(exec_quote("/opt/My Apps/clam\"pearl$1%"), r#""/opt/My Apps/clam\"pearl\$1%%""#);
         assert_eq!(sh_quote("/a/it's"), r"'/a/it'\''s'");
+    }
+
+    /// The switch writes the Dolphin menu where Plasma 6 reads it, executable, and the status then says it's on.
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn file_menus_land_where_dolphin_looks() {
+        if locate::find("dolphin", &Default::default()).is_none() { return }
+        let home = std::env::temp_dir().join(format!("clampearl-menus-{}", std::process::id()));
+        // the only test in this crate that touches HOME
+        unsafe { std::env::set_var("HOME", &home); std::env::remove_var("XDG_DATA_HOME"); }
+        let st = set_file_menus(true).unwrap();
+        let menu = home.join(".local/share/kio/servicemenus/clampearl-scan.desktop");
+        let found = std::fs::metadata(&menu);
+        eprintln!("status menus={} managers={:?} file={:?}", st.menus, st.managers, found.as_ref().map(|m| m.len()));
+        assert!(found.is_ok(), "no menu file at {}", menu.display());
+        { use std::os::unix::fs::PermissionsExt; assert!(found.unwrap().permissions().mode() & 0o111 != 0); }
+        assert!(st.menus);
+        assert!(!set_file_menus(false).unwrap().menus && !menu.exists());
+        let _ = std::fs::remove_dir_all(&home);
     }
 }
